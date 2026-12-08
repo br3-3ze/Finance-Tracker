@@ -1,0 +1,150 @@
+body {
+    background-color: #121212;
+    color: white;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding-bottom: 100px;
+}
+header {
+    background-color: black;
+    padding: 15px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+header h1 {
+    color: #1DB954;
+    margin: 0;
+    font-size: 28px;
+}
+h2 {
+    margin-top: 0;
+}
+button {
+    background-color: #1DB954;
+    color: black;
+    border: none;
+    border-radius: 20px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+button:hover {
+    background-color: #1ed760;
+}
+input {
+    background-color: #282828;
+    color: white;
+    border: 1px solid #404040;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+}
+label {
+    display: block;
+    margin-bottom: 8px;
+}
+#message {
+    text-align: center;
+    color: #1DB954;
+}
+#app {
+    display: flex;
+    gap: 15px;
+    padding: 15px;
+    min-height: 75vh;
+}
+#sideBar {
+    background-color: #181818;
+    width: 250px;
+    padding: 20px;
+    border-radius: 10px;
+}
+.content {
+    background-color: #181818;
+    width: 75%;
+    min-width: 0;
+    padding: 30px;
+    border-radius: 10px;
+}
+#search {
+    width: 90%;
+    max-width: 374px;
+    border-radius: 25px;
+    margin-bottom: 25px;
+}
+#songs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+#songs div {
+    background-color: #282828;
+    padding: 15px;
+    border-radius: 8px;
+}
+#songs div:hover {
+    background-color: #383838;
+}
+#songs button {
+    margin: 5px;
+}
+#player {
+    background-color: black;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 15px 30px;
+    text-align: center;
+    border-top: 1px solid #282828;
+}
+#player span {
+    margin: 20px;
+}
+#player button {
+    margin: 10px;
+}
+#nowPlaying {
+    font-weight: bold;
+}
+#stop {
+    background-color: white;
+    color: black;
+}
+#stop:hover {
+    background-color: #cccccc;
+}
+#profile {
+    margin-left: auto;
+    margin-right: 20px;
+}
+#logout {
+    width: 100px;
+    padding: 10px;
+}
+#home {
+    width: 100%;
+    margin-bottom: 20px;
+}
+#playlistForm input {
+    width: 85%;
+    margin-bottom: 10px;
+}
+#playlistForm button {
+    width: 100%;
+}
+#playlists {
+    margin-top: 25px;
+}
+#playlists button {
+    background-color: #282828;
+    color: white;
+    margin-bottom: 10px;
+    text-align: left;
+    border-radius: 8px;
+}
+#playlists button:hover {
+    background-color: #383838;
+}

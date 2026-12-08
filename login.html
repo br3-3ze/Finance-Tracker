@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Spotify</title>
+        <link href="login.css" rel="stylesheet"/>
+    </head>
+    <body>
+        <header>
+            <h1>Spotify</h1>
+        </header>
+        <p id="message"></p>
+        <div id="app">
+            <div id="auth">
+                <h2>Your music starts here...</h2>
+                <form id="loginForm" onsubmit="authenticate(event, '/login')">
+                    <label>Username</label>
+                    <input id="username"/>
+                    <label>Password</label>
+                    <input id="password" type="password"/>
+                    <button type="submit">Log in</button>
+                    <button id="register" type="button" onclick="authenticate(null, '/register')">Create account</button>
+                </form>
+            </div>
+            <div class="content">
+                <h2 id="heading">Discover music</h2>
+                <input type="text" id="search" placeholder="Search songs or artists" oninput="searchSongs()"/>
+                <div id="songs">
+                </div>
+            </div>
+        </div>
+        <div id="player">
+            <span id="nowPlaying">
+                Choose a song
+            </span>
+            <button id="stop" onclick="stopSong()">Stop</button>
+        </div>
+        <script>
+            var songs= []
+            var currentSongs= []
+
+            function message(text){
+                document.getElementById('message').innerText= text
+            }
+
+            async function request(url, method, data){
+                var options= { method: method }
+                if (data!= null){
+                    options.headers= { 'Content-Type': 'application/json' }
+                    options.body= JSON.stringify(data)
+                }
+                var token = window.localStorage.getItem('token')
+                if(token != null){
+                    url += '?token=' + token
+                }
+                var response= await fetch(url, options)
+                var result= await response.json()
+                if (!response.ok){
+                    throw new Error(result.message)
+                }
+                return result
+            }
+
+            async function loadSongs(){
+                songs= await request('/songs', 'GET')
+                showHome()
+            }
+
+            function displaySongs(list){
+                currentSongs= list
+                var container= document.getElementById('songs')
+                container.innerHTML= ''
+                for (var i= 0; i< list.length; i++) {
+                    var row= document.createElement('div')
+                    var title= document.createElement('h3')
+                    title.innerText= list[i].title
+                    var artist= document.createElement('p')
+                    artist.innerText= list[i].artist+ ' - '+ list[i].genre
+                    var play= document.createElement('button')
+                    play.innerText= 'Play'
+                    play.setAttribute('onclick', 'playSong('+ i+ ')')
+                    row.appendChild(title)
+                    row.appendChild(artist)
+                    row.appendChild(play)
+                    container.appendChild(row)
+                }
+                if (list.length== 0){
+                    container.innerText= 'No songs found.'
+                }
+            }
+
+            function searchSongs(){
+                var query= document.getElementById('search').value.toLowerCase()
+                var results= []
+                var list= songs
+                for (var i= 0; i< list.length; i++) {
+                    if (list[i].title.toLowerCase().includes(query) || list[i].artist.toLowerCase().includes(query)) {
+                        results.push(list[i])
+                    }
+                }
+                displaySongs(results)
+            }
+
+            function playSong(index){
+                var song = currentSongs[index]
+                document.getElementById('nowPlaying').innerText= song.title+ ' - '+ song.artist
+            }
+
+            function stopSong(){
+                document.getElementById('nowPlaying').innerText= 'Choose a song'
+            }
+
+            function showHome(){
+                displaySongs(songs)
+            }
+
+            async function authenticate(event, path){
+                if (event){
+                    event.preventDefault() 
+                }
+                var username= document.getElementById('username').value
+                var password= document.getElementById('password').value
+                try{
+                    var user = await request(path, 'POST', { username: username, password: password })
+                    window.localStorage.setItem('token', user.token)
+                    window.location.href = '/?token=' + user.token
+                }
+                catch(error){
+                    message(error.message)
+                }
+            }
+
+            loadSongs().catch(function(error){ message(error.message) })
+        </script>
+    </body>
+</html>

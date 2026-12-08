@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Spotify</title>
+        <link href="style.css" rel="stylesheet"/>
+    </head>
+    <body>
+        <header>
+            <h1>Spotify</h1>
+            <span id="profile"></span>
+            <button id="logout" onclick="logout()">Log out</button>
+        </header>
+        <p id="message"></p>
+        <div id="app">
+            <div id="sideBar">
+                <h2>Your library</h2>
+                <button id="home" onclick="showHome()">All songs</button>
+                <form id="playlistForm" onsubmit="createPlaylist(event)">
+                    <input id="playlistName" placeholder="New playlist"/>
+                    <button type="submit">Create</button>
+                </form>
+                <div id="playlists"></div>
+            </div>
+            <div class="content">
+                <h2 id="heading">Discover music</h2>
+                <input type="text" id="search" placeholder="Search songs or artists" oninput="searchSongs()"/>
+                <div id="songs">
+                </div>
+            </div>
+        </div>
+        <div id="player">
+            <span id="nowPlaying">
+                Choose a song
+            </span>
+            <button id="stop" onclick="stopSong()">Stop</button>
+        </div>
+        <script>
+            var songs= []
+            var currentSongs= []
+
+            function message(text){
+                document.getElementById('message').innerText= text
+            }
+
+            async function request(url, method, data){
+                var options= { method: method }
+                if (data!= null){
+                    options.headers= { 'Content-Type': 'application/json' }
+                    options.body= JSON.stringify(data)
+                }
+                var token = window.localStorage.getItem('token')
+                if(token != null){
+                    url += '?token=' + token
+                }
+                var response= await fetch(url, options)
+                var result= await response.json()
+                if (!response.ok){
+                    throw new Error(result.message)
+                }
+                return result
+            }
+
+            async function loadSongs(){
+                songs= await request('/songs', 'GET')
+                showHome()
+            }
+
+            function displaySongs(list){
+                currentSongs= list
+                var container= document.getElementById('songs')
+                container.innerHTML = ''
+                for (var i= 0; i< list.length; i++) {
+                    var row= document.createElement('div')
+                    var title= document.createElement('h3')
+                    var artist= document.createElement('p')
+                    var play= document.createElement('button')
+                    var action= document.createElement('button')
+
+                    title.innerText= list[i].title
+                    artist.innerText= list[i].artist + ' - ' + list[i].genre
+                    play.innerText= 'Play'
+                    play.setAttribute('onclick', 'playSong(' + i + ')')
+                    row.appendChild(title)
+                    row.appendChild(artist)
+                    row.appendChild(play)
+
+                    if (selectedPlaylist== ''){
+                        action.innerText= 'Add to playlist'
+                        action.setAttribute('onclick', 'addSong(' + i + ')')
+                    }
+                    else{
+                        action.innerText= 'Remove song'
+                        action.setAttribute('onclick', 'removeSong(' + i + ')')
+                    }
+                    row.appendChild(action)
+                    container.appendChild(row)
+                }
+                if (list.length== 0){
+                    container.innerText= 'No songs found.'
+                }
+            }
+
+            function searchSongs(){
+                var query= document.getElementById('search').value.toLowerCase()
+                var results= []
+                var list= playlistSongs()
+                for (var i= 0; i< list.length; i++){
+                    if (list[i].title.toLowerCase().includes(query) || list[i].artist.toLowerCase().includes(query)){
+                        results.push(list[i])
+                    }
+                }
+                displaySongs(results)
+            }
+
+            function playSong(index){
+                var song= currentSongs[index]
+                document.getElementById('nowPlaying').innerText= song.title+ ' - '+ song.artist
+            }
+
+            function stopSong(){
+                document.getElementById('nowPlaying').innerText= 'Choose a song'
+            }
+
+            var playlists= []
+            var selectedPlaylist= ''
+
+            function showHome(){
+                selectedPlaylist= ''
+                document.getElementById('heading').innerText= 'Discover music'
+                document.getElementById('search').value= ''
+                displaySongs(songs)
+            }
+
+            function playlistSongs(){
+                if (selectedPlaylist== ''){ 
+                    return songs 
+                }
+                var list= []
+                for (var i= 0; i< playlists.length; i++){
+                    if (playlists[i]._id== selectedPlaylist){
+                        for (var j= 0; j< songs.length; j++){
+                            if (playlists[i].songIds.includes(songs[j]._id)){
+                                list.push(songs[j])
+                            }
+                        }
+                    }
+                }
+                return list
+            }
+
+            async function loadPlaylists(){
+                playlists= await request('/playlists', 'GET')
+                var container = document.getElementById('playlists')
+                container.innerHTML= ''
+
+                for (var i= 0; i< playlists.length; i++){
+                    var row= document.createElement('div')
+                    var button= document.createElement('button')
+                    var remove= document.createElement('button')
+
+                    button.innerText= playlists[i].name
+                    button.setAttribute('onclick', 'openPlaylist('+ i+ ')')
+                    remove.innerText= 'Delete'
+                    remove.setAttribute('onclick', 'deletePlaylist('+ i+ ')')
+                    row.appendChild(button)
+                    row.appendChild(remove)
+                    container.appendChild(row)
+                }
+            }
+
+            function openPlaylist(index){
+                selectedPlaylist= playlists[index]._id
+                document.getElementById('heading').innerText= playlists[index].name
+                document.getElementById('search').value= ''
+                displaySongs(playlistSongs())
+            }
+
+            async function createPlaylist(event){
+                event.preventDefault()
+                try{
+                    var name= document.getElementById('playlistName').value
+                    await request('/playlists', 'POST', { name: name })
+                    document.getElementById('playlistName').value= ''
+                    await loadPlaylists()
+                    message('Playlist created')
+                }
+                catch(error){ 
+                    message(error.message) 
+                }
+            }
+
+            async function addSong(index){
+                if (playlists.length== 0){ 
+                    message('Create a playlist first')
+                    return 
+                }
+                var options= ''
+                for (var i= 0; i< playlists.length; i++){ 
+                    options+= (i + 1)+ '. '+ playlists[i].name+ '\n'
+                }
+                
+                var choice= prompt('Choose a playlist number:\n'+ options)
+                if (choice== null){
+                    return 
+                }
+                var playlistIndex= Number(choice) - 1
+                if (!Number.isInteger(playlistIndex) || playlistIndex< 0 || playlistIndex>= playlists.length){ 
+                    message('Invalid playlist')
+                    return
+                }
+                try{
+                    await request('/playlists/'+ playlists[playlistIndex]._id+ '/songs', 'POST', { songId: currentSongs[index]._id })
+                    await loadPlaylists()
+                    message('Song added')
+                }
+                catch(error){
+                    message(error.message) 
+                }
+            }
+
+            async function removeSong(index){
+                try {
+                    await request('/playlists/'+ selectedPlaylist+ '/songs/'+ currentSongs[index]._id + '/remove', 'POST')
+                    await loadPlaylists()
+                    searchSongs()
+                    message('Song removed')
+                }
+                catch(error){ 
+                    message(error.message) 
+                }
+            }
+
+            async function deletePlaylist(index){
+                if (!confirm('Delete this playlist?')){ 
+                    return 
+                }
+                try{
+                    var id= playlists[index]._id
+                    await request('/playlists/'+ id + '/delete', 'POST')
+                    await loadPlaylists()
+                    if (selectedPlaylist== id){
+                        showHome() 
+                    }
+                    message('Playlist deleted')
+                }
+                catch(error){ 
+                    message(error.message) 
+                }
+            }
+
+            async function logout(){
+                try {
+                    await request('/logout', 'POST')
+                    window.localStorage.removeItem('token')
+                    window.location.href= '/'
+                }
+                catch(error){
+                    message(error.message)
+                }
+            }
+
+            async function start(){
+                try{
+                    var user= await request('/me', 'GET')
+                    document.getElementById('profile').innerText= 'Welcome, '+ user.username+ '!'
+                    await loadSongs()
+                    await loadPlaylists()
+                }
+                catch(error){
+                    message(error.message) 
+                }
+            }
+            start()
+        </script>
+    </body>
+</html>
